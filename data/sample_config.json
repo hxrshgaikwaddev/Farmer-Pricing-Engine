@@ -1,0 +1,116 @@
+{
+  "gst_slabs": {
+    "seeds": 5,
+    "fertilizer": 5,
+    "small_tools": 12,
+    "heavy_machinery": 18
+  },
+  "products": [
+    {
+      "id": "SEED-WHEAT",
+      "name": "Wheat Seed HD-2967 (40 kg)",
+      "category": "seeds",
+      "unit_price": 2200
+    },
+    {
+      "id": "SEED-PADDY",
+      "name": "Paddy Seed (10 kg)",
+      "category": "seeds",
+      "unit_price": 650.50
+    },
+    {
+      "id": "FERT-UREA",
+      "name": "Urea (45 kg)",
+      "category": "fertilizer",
+      "unit_price": 266.50
+    },
+    {
+      "id": "FERT-DAP",
+      "name": "DAP (50 kg)",
+      "category": "fertilizer",
+      "unit_price": 1350
+    },
+    {
+      "id": "TOOL-SPRAYER",
+      "name": "Knapsack Sprayer",
+      "category": "small_tools",
+      "unit_price": 1850.75
+    },
+    {
+      "id": "TOOL-SICKLE",
+      "name": "Steel Sickle",
+      "category": "small_tools",
+      "unit_price": 180
+    },
+    {
+      "id": "MACH-TRACTOR",
+      "name": "Tractor 45 HP",
+      "category": "heavy_machinery",
+      "unit_price": 650000
+    },
+    {
+      "id": "MACH-THRESHER",
+      "name": "Multi-crop Thresher",
+      "category": "heavy_machinery",
+      "unit_price": 185000
+    }
+  ],
+  "discount_rules": [
+    {
+      "id": "SEASON-SEEDS",
+      "name": "Seasonal Seeds Discount",
+      "percent": 10,
+      "categories": ["seeds"],
+      "priority": 10
+    },
+    {
+      "id": "FPO-FERT",
+      "name": "FPO Fertilizer Discount",
+      "percent": 5,
+      "categories": ["fertilizer"],
+      "priority": 20
+    },
+    {
+      "id": "LOYALTY",
+      "name": "Member Loyalty Discount",
+      "percent": 5,
+      "categories": ["seeds", "fertilizer"],
+      "priority": 30
+    },
+    {
+      "id": "TOOLS-CLEARANCE",
+      "name": "Small Tools Clearance",
+      "percent": 15,
+      "categories": ["small_tools"],
+      "priority": 5,
+      "exclusive": true
+    },
+    {
+      "id": "TRACTOR-FESTIVE",
+      "name": "Tractor Festive Offer",
+      "percent": 3,
+      "product_ids": ["MACH-TRACTOR"],
+      "priority": 10
+    }
+  ],
+  "coupons": [
+    {
+      "code": "RABI2026",
+      "percent": 10,
+      "expiry_date": "31/12/2026",
+      "min_order_value": 10000
+    },
+    {
+      "code": "KISAN5",
+      "percent": 5,
+      "expiry_date": "31/03/2027",
+      "min_order_value": 5000
+    },
+    {
+      "code": "OLD2025",
+      "percent": 5,
+      "expiry_date": "31/12/2025",
+      "min_order_value": 0
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+# Environment variables and local secrets
+.env
+.env.*
+.envrc
+!.env.example
+!.env.template
+.direnv/
+.aws/
+.ssh/
+credentials*
+secrets*
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+/id_rsa
+/id_ed25519
+/id_ecdsa
+
+# Local data and logs
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.vscode/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
