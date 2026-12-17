@@ -175,6 +175,19 @@ All monetary fields use `Decimal` (never `float`).
    - `total_gst`: `₹241.31`
    - `grand_total`: `₹2,925.56`
 
+### 4.3 Discount Engine
+- **Matching**: A `DiscountRule` matches a `Product` when `product.category` is in `rule.categories` or `product.id` is in `rule.product_ids`.
+- **Ordering**: Matching rules are sorted deterministically by `(priority, id.casefold(), id)` ascending (lower priority number first; ties broken alphabetically by `id`).
+- **Exclusivity**: If any matching rule has `exclusive=True`, only the **first** exclusive rule in that sorted order applies to the line; all other product discount rules are skipped (cart-level coupons can still apply).
+- **Compounding without intermediate rounding**: Selected rules compound sequentially inside a 50-digit local `Decimal` context via `remaining = remaining * (100 - percent) / 100` with no intermediate rounding between rules.
+- **Single rounding at the end**: The total line discount is rounded once via `round_money(gross - remaining)` (`ROUND_HALF_UP` to nearest paisa), and `discounted_amount = gross - discount_amount` so both always sum exactly to `gross`.
+
+### 4.4 Coupons and GST
+- **Expiry check**: Coupons are valid through the entire `expiry_date` in IST (`Asia/Kolkata`); a coupon is expired only when the current IST date is strictly after `expiry_date`.
+- **Minimum order check**: `min_order_value` is checked against the cart subtotal **after** product discounts and **before** the coupon and GST.
+- **Per-line coupon allocation**: The coupon percentage is applied to each line's `discounted_amount` and rounded (`ROUND_HALF_UP`), yielding `taxable_amount = discounted_amount - coupon_amount`.
+- **Per-line GST**: GST is computed per line on `taxable_amount` using the product category's configured slab rate, then rounded (`ROUND_HALF_UP`) to the nearest paisa.
+
 ---
 
 ## 5. Edge Cases Checklist
@@ -242,7 +255,7 @@ Farmer-Pricing-Engine/
 | **Day 1** | Steps 1–2 | Requirements alignment, design note (`DESIGN.md`) | ✅ Done |
 | **Day 2** | Steps 3–4 | Project setup, money and India-locale utilities (`money.py`, `formatting_in.py`, `dates_in.py`) | ✅ Done |
 | **Day 3** | Steps 5–6 | Config schema and domain models (`models/`), JSON loader and validator (`config/`) | ✅ Done |
-| **Day 4** | Steps 7–8 | Discount engine, coupon validation, and GST calculation (`engine/`) | Pending |
+| **Day 4** | Steps 7–8 | Discount engine, coupon validation, and GST calculation (`engine/`) | ✅ Done |
 | **Day 5** | Steps 9–10 | End-to-end pricing pipeline and Flask API (`api/`), 25+ `pytest` unit and integration tests | Pending |
 | **Day 6** | Steps 11–12 | `README.md` documentation and polish, final test run and submission | Pending |
 

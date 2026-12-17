@@ -8,6 +8,10 @@ __all__ = [
     "ConfigFileError",
     "ConfigValidationError",
     "InvalidCartError",
+    "CouponError",
+    "CouponNotFoundError",
+    "CouponExpiredError",
+    "CouponMinimumNotMetError",
 ]
 
 
@@ -37,3 +41,19 @@ class ConfigValidationError(ConfigError):
 
 class InvalidCartError(PricingEngineError):
     """Raised when cart data is invalid."""
+
+
+class CouponError(PricingEngineError):
+    """Base exception for coupon validation and application errors."""
+
+
+class CouponNotFoundError(CouponError):
+    """Raised when a requested coupon code does not exist in configuration."""
+
+
+class CouponExpiredError(CouponError):
+    """Raised when a coupon is past its expiry date in IST."""
+
+
+class CouponMinimumNotMetError(CouponError):
+    """Raised when the post-discount subtotal is below the coupon minimum."""
