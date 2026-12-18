@@ -9,6 +9,7 @@ from pricing_engine.dates_in import (
     today_ist,
 )
 from pricing_engine.exceptions import (
+    BadRequestError,
     ConfigError,
     ConfigFileError,
     ConfigValidationError,
@@ -20,6 +21,7 @@ from pricing_engine.exceptions import (
     InvalidDateError,
     InvalidMoneyError,
     PricingEngineError,
+    UnknownProductError,
 )
 from pricing_engine.formatting_in import (
     format_inr,
@@ -42,6 +44,8 @@ __all__ = [
     "ConfigFileError",
     "ConfigValidationError",
     "InvalidCartError",
+    "UnknownProductError",
+    "BadRequestError",
     "CouponError",
     "CouponNotFoundError",
     "CouponExpiredError",

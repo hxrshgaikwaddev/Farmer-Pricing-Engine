@@ -13,6 +13,7 @@ from pricing_engine.engine.discounts import (
     select_applicable_rules,
 )
 from pricing_engine.engine.gst import calculate_gst, gst_rate_for
+from pricing_engine.engine.pipeline import merge_cart_lines, price_cart
 
 __all__ = [
     "DiscountOutcome",
@@ -25,4 +26,6 @@ __all__ = [
     "coupon_discount_amount",
     "gst_rate_for",
     "calculate_gst",
+    "merge_cart_lines",
+    "price_cart",
 ]

@@ -8,6 +8,8 @@ __all__ = [
     "ConfigFileError",
     "ConfigValidationError",
     "InvalidCartError",
+    "UnknownProductError",
+    "BadRequestError",
     "CouponError",
     "CouponNotFoundError",
     "CouponExpiredError",
@@ -41,6 +43,14 @@ class ConfigValidationError(ConfigError):
 
 class InvalidCartError(PricingEngineError):
     """Raised when cart data is invalid."""
+
+
+class UnknownProductError(InvalidCartError):
+    """Raised when a cart line references a product ID not in the configuration."""
+
+
+class BadRequestError(PricingEngineError):
+    """Raised when an API request payload is malformed."""
 
 
 class CouponError(PricingEngineError):

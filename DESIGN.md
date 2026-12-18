@@ -188,6 +188,24 @@ All monetary fields use `Decimal` (never `float`).
 - **Per-line coupon allocation**: The coupon percentage is applied to each line's `discounted_amount` and rounded (`ROUND_HALF_UP`), yielding `taxable_amount = discounted_amount - coupon_amount`.
 - **Per-line GST**: GST is computed per line on `taxable_amount` using the product category's configured slab rate, then rounded (`ROUND_HALF_UP`) to the nearest paisa.
 
+### 4.5 Pricing Pipeline
+`price_cart` orchestrates the end-to-end calculation in 7 deterministic steps:
+1. **Merge & validate cart**: `merge_cart_lines` combines duplicate `product_id` entries (preserving first-seen order) and rejects empty carts (`InvalidCartError`). Unknown product IDs raise `UnknownProductError`.
+2. **Product discounts**: Run `discount_line` per line to obtain `gross_amount`, `applied_rule_ids`, `discount_amount`, and `discounted_amount`.
+3. **Post-discount subtotal**: Sum `discounted_amount` across all lines.
+4. **Coupon validation**: If `coupon_code` is not `None`, look up via `find_coupon` (blank strings raise `CouponNotFoundError`) and check expiry/minimum via `validate_coupon`.
+5. **Per-line coupon allocation**: Compute `coupon_amount = coupon_discount_amount(discounted_amount, coupon)` (or `0.00`) and `taxable_amount = discounted_amount - coupon_amount`.
+6. **Per-line GST**: Look up `gst_rate_for(product.category, config.gst_slabs)`, compute `gst_amount = calculate_gst(taxable_amount, rate)`, and set `line_total = taxable_amount + gst_amount`.
+7. **Invoice aggregation**: Sum all rounded line values with `sum(..., Decimal("0.00"))` and record the canonical uppercase `coupon_code` (or `None`).
+
+**Invariants**:
+- Per line: `gross_amount - discount_amount == discounted_amount`
+- Per line: `discounted_amount - coupon_amount == taxable_amount`
+- Per line: `taxable_amount + gst_amount == line_total`
+- Invoice: `grand_total == taxable_total + total_gst == sum(line.line_total)`
+
+**Error cases**: `InvalidCartError` (empty cart), `UnknownProductError` (missing product ID), `CouponNotFoundError` (blank/unknown code), `CouponExpiredError`, and `CouponMinimumNotMetError`.
+
 ---
 
 ## 5. Edge Cases Checklist
@@ -244,7 +262,7 @@ Farmer-Pricing-Engine/
 │   ├── models/                      # Dataclasses for Product, CartLine, Rule, Coupon, Invoice
 │   ├── config/                      # JSON config loader and strict schema/value validator
 │   ├── engine/                      # Discount resolver, coupon/GST calculators, pricing pipeline
-│   └── api/                         # Flask HTTP API endpoints (later stage)
+│   └── api/                         # Flask HTTP API endpoints and serializers
 └── tests/                           # Pytest test suite
 ```
 
@@ -256,8 +274,8 @@ Farmer-Pricing-Engine/
 | **Day 2** | Steps 3–4 | Project setup, money and India-locale utilities (`money.py`, `formatting_in.py`, `dates_in.py`) | ✅ Done |
 | **Day 3** | Steps 5–6 | Config schema and domain models (`models/`), JSON loader and validator (`config/`) | ✅ Done |
 | **Day 4** | Steps 7–8 | Discount engine, coupon validation, and GST calculation (`engine/`) | ✅ Done |
-| **Day 5** | Steps 9–10 | End-to-end pricing pipeline and Flask API (`api/`), 25+ `pytest` unit and integration tests | Pending |
-| **Day 6** | Steps 11–12 | `README.md` documentation and polish, final test run and submission | Pending |
+| **Day 5** | Steps 9–10 | End-to-end pricing pipeline and Flask API (`api/`), 25+ `pytest` unit and integration tests | ✅ Done |
+| **Day 6** | Steps 11–12 | `README.md` documentation and polish, final test run and submission | ✅ Done |
 
 ---
 
@@ -307,3 +325,56 @@ The engine loads pricing rules from a UTF-8 JSON file matching this structure:
 - **Numbers**: Accepted as JSON numbers (parsed directly via `Decimal`) or numeric strings; `NaN`, `Infinity`, and booleans are rejected.
 - **Dates**: `expiry_date` must be a strict `DD/MM/YYYY` string.
 - **Uniqueness & References**: Duplicate JSON keys, product IDs, rule IDs, and case-insensitive coupon codes are rejected; every product category and discount rule category/product reference must exist in `gst_slabs` / `products`.
+
+---
+
+## 10. Flask API
+
+### 10.1 Endpoints
+| Method & Path | Purpose | Success Status |
+| --- | --- | --- |
+| `GET /health` | Service health check (`{"status": "ok"}`) | `200` |
+| `GET /products` | List configured products with INR formatting and GST rates | `200` |
+| `GET /coupons` | List configured coupons with IST expiry status | `200` |
+| `POST /price` | Price a cart (`items` + optional `coupon_code`) into an invoice | `200` |
+
+### 10.2 `POST /price` Example (`RABI2026`)
+**Request**:
+```json
+{
+  "items": [
+    {"product_id": "SEED-WHEAT", "quantity": 10},
+    {"product_id": "MACH-TRACTOR", "quantity": 1}
+  ],
+  "coupon_code": "RABI2026"
+}
+```
+
+**Response** (`200 OK`, abbreviated totals):
+```json
+{
+  "invoice_date": "18/12/2026",
+  "currency": "INR",
+  "coupon_code": "RABI2026",
+  "lines": ["..."],
+  "totals": {
+    "gross_total": {"value": "672000.00", "display": "₹6,72,000.00", "short": "₹6.72 lakh"},
+    "total_discount": {"value": "22690.00", "display": "₹22,690.00", "short": "₹22,690.00"},
+    "subtotal_after_discount": {"value": "649310.00", "display": "₹6,49,310.00", "short": "₹6.49 lakh"},
+    "total_coupon_discount": {"value": "64931.00", "display": "₹64,931.00", "short": "₹64,931.00"},
+    "taxable_total": {"value": "584379.00", "display": "₹5,84,379.00", "short": "₹5.84 lakh"},
+    "total_gst": {"value": "102987.45", "display": "₹1,02,987.45", "short": "₹1.03 lakh"},
+    "grand_total": {"value": "687366.45", "display": "₹6,87,366.45", "short": "₹6.87 lakh"}
+  }
+}
+```
+
+### 10.3 Error Mapping
+All errors return `{"error": {"type": "<ExceptionClassName>", "message": "<text>"}}`:
+
+| Exception / Condition | HTTP Status |
+| --- | --- |
+| `BadRequestError`, `InvalidCartError` (excluding `UnknownProductError`), other `PricingEngineError` | `400` |
+| `UnknownProductError`, `CouponNotFoundError`, `CouponExpiredError`, `CouponMinimumNotMetError` | `422` |
+| `HTTPException` (`404`, `405`, etc.) | Exception's HTTP status |
+| Unhandled `Exception` | `500` (`"Unexpected server error"`) |
